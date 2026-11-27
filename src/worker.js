@@ -1,5 +1,6 @@
 const headers = {
   'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -32,11 +33,6 @@ export default {
       if (request.method !== 'GET' || !Object.hasOwn(assets, path)) return json({}, 404)
       const [type, body] = assets[path]
       return new Response(body, { headers: { ...headers, 'Content-Type': type + '; charset=utf-8' } })
-    }
-
-    if (!env.INVITE_KEY) return json({ error: '利用設定が完了していません。' }, 503)
-    if (request.headers.get('Authorization') !== 'Bearer ' + env.INVITE_KEY) {
-      return json({ error: '招待リンクから開いてください。' }, 401)
     }
 
     const household = Number(match[1])

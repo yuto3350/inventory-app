@@ -13,16 +13,6 @@ let family = 1
 let state = null
 let busy = false
 let editing = null
-let key = ''
-try { key = localStorage.getItem('inventoryInvite') || '' } catch {}
-const invite = new URLSearchParams(location.hash.slice(1)).get('invite')
-if (invite && /^[A-Za-z0-9_-]{32}$/.test(invite)) {
-  key = invite
-  try {
-    localStorage.setItem('inventoryInvite', key)
-    history.replaceState(null, '', location.pathname + location.search)
-  } catch {}
-}
 
 function message(text, error = false) {
   status.textContent = text
@@ -32,7 +22,7 @@ function message(text, error = false) {
 async function request(method, payload) {
   const response = await fetch('/api/inventory/' + family, {
     method,
-    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
     body: payload && JSON.stringify(payload),
     signal: AbortSignal.timeout(12000),
   })
@@ -198,9 +188,5 @@ form.addEventListener('submit', async event => {
   await save(items)
 })
 
-if (key) {
-  refresh.hidden = false
-  loadFamily(1)
-} else {
-  message('在庫を利用するには、招待リンクから開いてください。')
-}
+refresh.hidden = false
+loadFamily(1)
