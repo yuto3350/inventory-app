@@ -1,0 +1,61 @@
+:root {
+  color: #202a24;
+  background: #f3f6f2;
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
+  line-height: 1.55;
+}
+body { margin: 0; }
+.wrap { max-width: 52rem; margin: auto; padding-inline: 1rem; }
+header { background: #143b2d; color: white; }
+.masthead, .toolbar, .group-head, .item, .tools, .controls {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.masthead, .toolbar, .group-head, .item { justify-content: space-between; }
+.masthead { min-height: 4.5rem; }
+h1 { margin: 0; font-size: 1.45rem; }
+h2 { font-size: 1.2rem; margin: 0; }
+h3 { font-size: 1rem; margin: 0; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select {
+  border: 1px solid #a7b7ad;
+  border-radius: .55rem;
+  background: white;
+  color: #183d2e;
+  padding: .45rem .75rem;
+  min-height: 2.75rem;
+}
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button.primary, button[aria-pressed="true"] { background: #246047; color: white; border-color: #246047; }
+:focus-visible { outline: 3px solid #ba7525; outline-offset: 2px; }
+#status { background: #e2eee4; border-radius: .55rem; padding: .6rem .8rem; min-height: 1.55em; }
+#status.error { background: #fbe6e1; color: #801e16; }
+nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1.15rem; }
+.toolbar { margin-bottom: .8rem; }
+.group, details {
+  margin-bottom: .75rem;
+  border: 1px solid #d8e3da;
+  border-radius: .8rem;
+  padding: .8rem;
+  background: white;
+}
+.group-head { flex-wrap: wrap; }
+.item { padding: .7rem 0; border-top: 1px solid #e2e9e3; flex-wrap: wrap; }
+.item:first-of-type { margin-top: .7rem; }
+.item-name, .memo { overflow-wrap: anywhere; }
+.memo, .empty { color: #4e5e54; margin: .15rem 0; }
+.item-info { flex: 1 1 10rem; }
+.controls { flex-wrap: wrap; }
+.count { min-width: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+.zero { color: #8a3021; }
+.delete { color: #8a3021; }
+summary { cursor: pointer; font-weight: 650; }
+dialog { border: 1px solid #a7b7ad; border-radius: .8rem; padding: 1.1rem; width: min(24rem, 85vw); }
+dialog::backdrop { background: #10291f88; }
+form { display: grid; gap: .8rem; }
+form label { display: grid; gap: .25rem; }
+input, textarea { border: 1px solid #a7b7ad; border-radius: .45rem; padding: .5rem; box-sizing: border-box; width: 100%; }
+.tools { flex-wrap: wrap; }
+[hidden] { display: none; }
