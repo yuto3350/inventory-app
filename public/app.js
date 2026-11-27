@@ -8,8 +8,7 @@ const familyButtons = [...byId('families').querySelectorAll('button')]
 const editor = byId('editor')
 const form = byId('edit-form')
 const fields = form.elements
-const fileInput = byId('restore-file')
-const sorts = new Map()
+const quantitySorts = new Set()
 let family = 1
 let state = null
 let busy = false
@@ -132,27 +131,28 @@ function render() {
     node.setAttribute('aria-pressed', Number(node.dataset.family) === family)
   }
   byId('family-title').textContent = '家庭' + family + 'の在庫'
-  for (const id of ['add', 'backup', 'restore']) byId(id).disabled = busy || !state
+  byId('add').disabled = busy || !state
   const sections = []
   groups.hidden = !state
   if (state) categories.forEach((category, index) => {
     const section = element('section', undefined, 'group')
     const heading = element('div', undefined, 'group-head')
-    const select = element('select')
-    select.setAttribute('aria-label', category + 'の並び順')
-    select.add(new Option('登録順', 'registered'))
-    select.add(new Option('残量が少ない順', 'quantity'))
     const sortKey = family + ':' + index
-    select.value = sorts.get(sortKey) || 'registered'
-    select.addEventListener('change', () => {
-      sorts.set(sortKey, select.value)
+    const sortEnabled = quantitySorts.has(sortKey)
+    const toggle = button('残数が少ない順', () => {
+      if (sortEnabled) quantitySorts.delete(sortKey)
+      else quantitySorts.add(sortKey)
       render()
-      groups.querySelectorAll('select')[index]?.focus()
+      groups.querySelectorAll('.sort-toggle')[index]?.focus()
     })
-    heading.append(element('h3', category), select)
+    toggle.className = 'sort-toggle'
+    toggle.setAttribute('aria-pressed', String(sortEnabled))
+    toggle.setAttribute('aria-label', category + 'を残数が少ない順に表示')
+    toggle.append(element('span', sortEnabled ? 'オン' : 'オフ', 'sort-state'))
+    heading.append(element('h3', category), toggle)
     section.append(heading)
     const items = state.items.filter(item => item.category === index)
-    if (select.value === 'quantity') items.sort((a, b) => a.quantity - b.quantity)
+    if (sortEnabled) items.sort((a, b) => a.quantity - b.quantity)
     if (!items.length) section.append(element('p', '登録した品目はありません', 'empty'))
     else items.forEach(item => section.append(itemRow(item)))
     sections.push(section)
@@ -196,46 +196,6 @@ form.addEventListener('submit', async event => {
   const items = editing ? state.items.map(entry => entry.id === item.id ? item : entry) : [...state.items, item]
   editor.close()
   await save(items)
-})
-
-byId('backup').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ version: 1, family, items: state.items }, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = element('a')
-  link.href = url
-  link.download = 'ouchi-stock-family' + family + '.json'
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-})
-
-let restoreFamily = null
-byId('restore').addEventListener('click', () => {
-  restoreFamily = family
-  fileInput.click()
-})
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files[0]
-  fileInput.value = ''
-  if (!file || busy || !state) return
-  const target = restoreFamily
-  const revision = state.revision
-  try {
-    if (file.size > 1500000) throw new Error('ファイルが大きすぎます。')
-    const data = JSON.parse(await file.text())
-    if (target !== family || revision !== state?.revision || busy) {
-      throw new Error('表示中の在庫が変わりました。もう一度ファイルを選んでください。')
-    }
-    if (data?.version !== 1 || ![1, 2, 3].includes(data.family) || !Array.isArray(data.items)) {
-      throw new Error('おうちストックのバックアップファイルを選んでください。')
-    }
-    if (confirm('家庭' + data.family + 'のバックアップで、家庭' + target + 'の在庫をすべて置き換えますか？')) {
-      await save(data.items)
-    }
-  } catch (error) {
-    message('復元失敗。' + error.message, true)
-  }
 })
 
 if (key) {
