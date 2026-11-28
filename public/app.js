@@ -1,7 +1,8 @@
 const categories = ['身だしなみ・ケア', '日用品・衛生用品', '掃除・洗濯', '食品・キッチン', 'その他']
 const byId = id => document.getElementById(id)
 const status = byId('status')
-const workspace = byId('workspace')
+const unlockForm = byId('unlock-form')
+const pinField = unlockForm.elements.pin
 const refresh = byId('refresh')
 const groups = byId('groups')
 const familyButtons = [...byId('families').querySelectorAll('button')]
@@ -9,7 +10,14 @@ const editor = byId('editor')
 const form = byId('edit-form')
 const fields = form.elements
 const quantitySorts = new Set()
-let family = 1
+let home = null
+try {
+  const remembered = Number(localStorage.getItem('stockHome'))
+  if ([1, 2, 3].includes(remembered)) home = remembered
+} catch {}
+let family = home || 1
+let visitToken = ''
+let locked = false
 let state = null
 let busy = false
 let editing = null
@@ -19,31 +27,41 @@ function message(text, error = false) {
   status.classList.toggle('error', error)
 }
 
-async function request(method, payload) {
+async function request(method, payload, suppliedHeaders) {
   const response = await fetch('/api/inventory/' + family, {
     method,
-    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+    headers: suppliedHeaders || {
+      ...(payload && { 'Content-Type': 'application/json' }),
+      ...(visitToken && { Authorization: 'Bearer ' + visitToken }),
+    },
     body: payload && JSON.stringify(payload),
     signal: AbortSignal.timeout(12000),
   })
   const result = await response.json()
-  if (!response.ok) throw new Error(result.error || '通信に失敗しました。')
+  if (!response.ok) {
+    const error = new Error(result.error || '通信に失敗しました。')
+    error.status = response.status
+    throw error
+  }
   return result
 }
 
 async function loadFamily(next) {
   if (busy) return
+  if (family !== next) visitToken = ''
   family = next
+  pinField.value = ''
+  locked = false
   state = null
   busy = true
   render()
   message('家庭' + family + 'を読み込み中…')
   try {
     state = await request('GET')
-    workspace.hidden = false
     message('家庭' + family + 'の在庫を読み込みました。')
   } catch (error) {
-    message('読み込み失敗。' + error.message, true)
+    locked = error.status === 401
+    message(locked ? error.message : '読み込み失敗。' + error.message, !locked)
   } finally {
     busy = false
     render()
@@ -60,6 +78,11 @@ async function save(items) {
     message('家庭' + family + 'に保存しました。')
     return true
   } catch (error) {
+    if (error.status === 401) {
+      state = null
+      locked = true
+      visitToken = ''
+    }
     message('保存を確認できませんでした。' + error.message, true)
     return false
   } finally {
@@ -120,6 +143,15 @@ function render() {
     node.disabled = busy
     node.setAttribute('aria-pressed', Number(node.dataset.family) === family)
   }
+  unlockForm.hidden = !locked
+  pinField.disabled = busy
+  unlockForm.querySelector('button').disabled = busy
+  byId('unlock-title').textContent = '家庭' + family + 'を開く'
+  byId('unlock-hint').textContent = home === null
+    ? '自分の家庭を選んで認証すると、このブラウザに記憶します。'
+    : ''
+  byId('unlock-hint').hidden = home !== null
+  byId('inventory-toolbar').hidden = !state
   byId('family-title').textContent = '家庭' + family + 'の在庫'
   byId('add').disabled = busy || !state
   const sections = []
@@ -188,5 +220,34 @@ form.addEventListener('submit', async event => {
   await save(items)
 })
 
+unlockForm.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (busy || !locked) return
+  const pin = pinField.value
+  const remember = home === null || home === family
+  busy = true
+  render()
+  try {
+    const result = await request('POST', undefined, {
+      'X-Household-Pin': pin,
+      'X-Remember-Home': remember ? '1' : '0',
+    })
+    if (remember) {
+      home = family
+      try { localStorage.setItem('stockHome', String(home)) } catch {}
+    } else {
+      visitToken = result.token
+    }
+    busy = false
+    await loadFamily(family)
+  } catch (error) {
+    message(error.message, true)
+  } finally {
+    busy = false
+    pinField.value = ''
+    render()
+  }
+})
+
 refresh.hidden = false
-loadFamily(1)
+loadFamily(family)
