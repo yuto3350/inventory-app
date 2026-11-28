@@ -11,19 +11,13 @@
   <header><div class="wrap masthead"><h1>お家ストック</h1><button id="refresh" type="button" hidden>再読み込み</button></div></header>
   <main class="wrap">
     <p id="status" role="status" aria-live="polite">読み込み中…</p>
-    <div id="workspace">
+    <div id="workspace" hidden>
       <nav id="families" aria-label="家庭を切り替える">
         <button type="button" data-family="1">家庭1</button>
         <button type="button" data-family="2">家庭2</button>
         <button type="button" data-family="3">家庭3</button>
       </nav>
-      <form id="unlock-form" class="group gate" hidden>
-        <h2 id="unlock-title"></h2>
-        <p id="unlock-hint"></p>
-        <label>パスワード<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
-        <div><button class="primary" type="submit">開く</button></div>
-      </form>
-      <div id="inventory-toolbar" class="toolbar" hidden><h2 id="family-title">家庭1の在庫</h2><button id="add" type="button" class="primary">＋ 品目を登録</button></div>
+      <div class="toolbar"><h2 id="family-title">家庭1の在庫</h2><button id="add" type="button" class="primary">＋ 品目を登録</button></div>
       <div id="groups"></div>
     </div>
   </main>

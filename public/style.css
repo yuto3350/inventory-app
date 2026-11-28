@@ -65,6 +65,3 @@ form label { display: grid; gap: .25rem; }
 input, textarea { border: 1px solid #a7b7ad; border-radius: .45rem; padding: .5rem; box-sizing: border-box; width: 100%; }
 .tools { flex-wrap: wrap; }
 [hidden] { display: none; }
-
-.gate { padding: .8rem; max-width: 26rem; }
-.gate p { margin: 0; }
